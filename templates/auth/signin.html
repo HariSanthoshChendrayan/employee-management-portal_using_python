@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto my-6">
+    <!-- Card Container -->
+    <div class="bg-white p-8 rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100">
+        <!-- Header -->
+        <div class="text-center mb-6">
+            <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-3 shadow-inner">
+                <i class="fa-solid fa-lock text-xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Sign In to EMS</h1>
+            <p class="text-xs text-slate-500 mt-1">Select a demo role below or enter your credentials</p>
+        </div>
+
+        <!-- Demo Accounts Quick Filler -->
+        <div class="mb-6 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                <i class="fa-solid fa-bolt text-amber-500"></i> Quick Test: Demo Role Logins
+            </p>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <button type="button" onclick="fillCredentials('admin', 'Password123!')" class="flex items-center gap-2 p-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 transition text-left">
+                    <span class="text-base">👑</span>
+                    <div>
+                        <div class="font-bold text-[11px]">Admin</div>
+                        <div class="text-[10px] text-amber-700">Manage all</div>
+                    </div>
+                </button>
+                <button type="button" onclick="fillCredentials('hr_sarah', 'Password123!')" class="flex items-center gap-2 p-2 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 transition text-left">
+                    <span class="text-base">💼</span>
+                    <div>
+                        <div class="font-bold text-[11px]">HR</div>
+                        <div class="text-[10px] text-purple-700">Manage staff</div>
+                    </div>
+                </button>
+                <button type="button" onclick="fillCredentials('mgr_david', 'Password123!')" class="flex items-center gap-2 p-2 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 transition text-left">
+                    <span class="text-base">👥</span>
+                    <div>
+                        <div class="font-bold text-[11px]">Manager</div>
+                        <div class="text-[10px] text-blue-700">Team only</div>
+                    </div>
+                </button>
+                <button type="button" onclick="fillCredentials('emp_alex', 'Password123!')" class="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 transition text-left">
+                    <span class="text-base">👤</span>
+                    <div>
+                        <div class="font-bold text-[11px]">Employee</div>
+                        <div class="text-[10px] text-emerald-700">Own info only</div>
+                    </div>
+                </button>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-2 text-center">Clicking any role fills the username & default password: <code class="font-mono bg-white px-1 py-0.5 rounded border">Password123!</code></p>
+        </div>
+
+        <!-- Form -->
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+
+            <div>
+                <label for="id_username" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+                {{ form.username }}
+                {% if form.username.errors %}
+                <p class="text-rose-600 text-xs mt-1">{{ form.username.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label for="id_password" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                {{ form.password }}
+                {% if form.password.errors %}
+                <p class="text-rose-600 text-xs mt-1">{{ form.password.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm rounded-xl shadow-lg shadow-brand-500/25 transition duration-150 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-right-to-bracket"></i> Sign In
+            </button>
+        </form>
+
+        <!-- Footer -->
+        <div class="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-600">
+            Don't have an account? 
+            <a href="{% url 'signup' %}" class="font-semibold text-brand-600 hover:text-brand-700 underline underline-offset-2">Register here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function fillCredentials(username, password) {
+    document.getElementById('id_username').value = username;
+    document.getElementById('id_password').value = password;
+}
+</script>
+{% endblock %}

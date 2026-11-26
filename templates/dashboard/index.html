@@ -1,0 +1,509 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Welcome Header & Quick Action Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div>
+            <div class="flex items-center gap-2">
+                <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+                    Welcome, {{ user.first_name|default:user.username }}!
+                </h1>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full
+                    {% if user.is_admin_user %}bg-amber-100 text-amber-800 border border-amber-200
+                    {% elif user.is_hr_user %}bg-purple-100 text-purple-800 border border-purple-200
+                    {% elif user.is_manager_user %}bg-blue-100 text-blue-800 border border-blue-200
+                    {% else %}bg-emerald-100 text-emerald-800 border border-emerald-200{% endif %}">
+                    {{ user.get_role_display }}
+                </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+                {% if user.is_admin_user %}
+                    Full administrative authority. Oversee all organizational employees, departments, and operations.
+                {% elif user.is_hr_user %}
+                    Human Resources portal. Manage company-wide employee records, onboarding, and leave requests.
+                {% elif user.is_manager_user %}
+                    Team Management. Oversee your direct reports, approve team leaves, and assign tasks.
+                {% else %}
+                    Employee self-service portal. Manage your profile, view assigned tasks, and submit leave requests.
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Role Action Shortcuts -->
+        <div class="flex flex-wrap items-center gap-2">
+            {% if user.is_admin_user %}
+                <a href="{% url 'employee_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-brand-600 text-white rounded-xl shadow-sm hover:bg-brand-700 transition">
+                    <i class="fa-solid fa-user-plus"></i> Add Employee
+                </a>
+                <a href="{% url 'department_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition">
+                    <i class="fa-solid fa-folder-plus"></i> New Department
+                </a>
+            {% elif user.is_hr_user %}
+                <a href="{% url 'employee_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-purple-600 text-white rounded-xl shadow-sm hover:bg-purple-700 transition">
+                    <i class="fa-solid fa-user-plus"></i> Onboard Employee
+                </a>
+                <a href="{% url 'employee_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition">
+                    <i class="fa-solid fa-address-book"></i> Employee Roster
+                </a>
+            {% elif user.is_manager_user %}
+                <a href="{% url 'task_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-blue-600 text-white rounded-xl shadow-sm hover:bg-blue-700 transition">
+                    <i class="fa-solid fa-list-check"></i> Assign Team Task
+                </a>
+                <a href="{% url 'employee_list' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition">
+                    <i class="fa-solid fa-users"></i> View My Team
+                </a>
+            {% else %}
+                <a href="{% url 'leave_create' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-xl shadow-sm hover:bg-emerald-700 transition">
+                    <i class="fa-solid fa-plane-departure"></i> Apply for Leave
+                </a>
+                <a href="{% url 'employee_edit' user.id %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition">
+                    <i class="fa-solid fa-pen-to-square"></i> Edit My Profile
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- ROLE VIEW: ADMIN -->
+    <!-- ========================================================== -->
+    {% if user.is_admin_user %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Staff</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.total_employees }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-users"></i>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Departments</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.total_departments }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-sitemap"></i>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending Leaves</p>
+                <p class="text-2xl font-bold text-amber-600 mt-1">{{ stats.pending_leaves }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-hourglass-half"></i>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Tasks</p>
+                <p class="text-2xl font-bold text-emerald-600 mt-1">{{ stats.total_tasks }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-tasks"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Role Distribution Overview -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Staff Role Breakdown</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-center">
+                <div class="text-xs font-semibold text-amber-900">Admins</div>
+                <div class="text-xl font-bold text-amber-800 mt-0.5">{{ stats.role_counts.Admin }}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-purple-50/70 border border-purple-200 text-center">
+                <div class="text-xs font-semibold text-purple-900">HR Officers</div>
+                <div class="text-xl font-bold text-purple-800 mt-0.5">{{ stats.role_counts.HR }}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-center">
+                <div class="text-xs font-semibold text-blue-900">Managers</div>
+                <div class="text-xl font-bold text-blue-800 mt-0.5">{{ stats.role_counts.Manager }}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-center">
+                <div class="text-xs font-semibold text-emerald-900">Employees</div>
+                <div class="text-xl font-bold text-emerald-800 mt-0.5">{{ stats.role_counts.Employee }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables: Staff Roster & Pending Leaves -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Staff Roster Preview -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 text-sm">Recently Added Staff</h3>
+                <a href="{% url 'employee_list' %}" class="text-xs text-brand-600 font-semibold hover:underline">View All &rarr;</a>
+            </div>
+            <div class="divide-y divide-slate-100">
+                {% for emp in recent_employees %}
+                <div class="py-3 flex items-center justify-between text-xs">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-600">
+                            {{ emp.first_name|first|default:emp.username|first|upper }}
+                        </div>
+                        <div>
+                            <a href="{% url 'employee_detail' emp.id %}" class="font-semibold text-slate-800 hover:text-brand-600">{{ emp.get_full_name|default:emp.username }}</a>
+                            <div class="text-[11px] text-slate-400">{{ emp.designation|default:"Staff" }} &bull; {{ emp.department.name|default:"No Dept" }}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-[10px] px-2 py-0.5 rounded font-medium
+                            {% if emp.role == 'ADMIN' %}bg-amber-100 text-amber-800
+                            {% elif emp.role == 'HR' %}bg-purple-100 text-purple-800
+                            {% elif emp.role == 'MANAGER' %}bg-blue-100 text-blue-800
+                            {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                            {{ emp.get_role_display }}
+                        </span>
+                        <a href="{% url 'employee_edit' emp.id %}" class="text-slate-400 hover:text-slate-700" title="Edit employee">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-400 py-4 text-center">No employees found.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Pending Leaves -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 text-sm">Pending Leave Requests</h3>
+                <a href="{% url 'leave_list' %}" class="text-xs text-brand-600 font-semibold hover:underline">Manage All &rarr;</a>
+            </div>
+            <div class="divide-y divide-slate-100">
+                {% for leave in pending_leaves_list %}
+                <div class="py-3 flex items-center justify-between text-xs">
+                    <div>
+                        <span class="font-semibold text-slate-800">{{ leave.employee.get_full_name|default:leave.employee.username }}</span>
+                        <div class="text-[11px] text-slate-400">{{ leave.get_leave_type_display }}: {{ leave.start_date }} to {{ leave.end_date }}</div>
+                    </div>
+                    <a href="{% url 'leave_action' leave.id %}" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-[11px] font-semibold transition">
+                        Review
+                    </a>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-400 py-4 text-center">No pending leave requests.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ========================================================== -->
+    <!-- ROLE VIEW: HR -->
+    <!-- ========================================================== -->
+    {% if user.is_hr_user %}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Company Employees</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.total_employees }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-id-card"></i>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Departments</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.departments_count }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-building"></i>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending Leaves to Review</p>
+                <p class="text-2xl font-bold text-amber-600 mt-1">{{ stats.pending_leaves }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-clipboard-check"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- HR Employee Management Table -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="font-bold text-slate-900 text-sm">Employee Directory (HR Scope)</h3>
+                <p class="text-xs text-slate-400">View and update employee professional records, department, and compensation.</p>
+            </div>
+            <a href="{% url 'employee_create' %}" class="px-3 py-1.5 bg-purple-600 text-white text-xs font-semibold rounded-lg hover:bg-purple-700 transition">
+                <i class="fa-solid fa-plus mr-1"></i> Add Employee
+            </a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-semibold border-b border-slate-200">
+                    <tr>
+                        <th class="py-2.5 px-3">Employee</th>
+                        <th class="py-2.5 px-3">Role</th>
+                        <th class="py-2.5 px-3">Department</th>
+                        <th class="py-2.5 px-3">Designation</th>
+                        <th class="py-2.5 px-3">Manager</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for emp in employees %}
+                    <tr class="hover:bg-slate-50/50 transition">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">
+                            {{ emp.get_full_name|default:emp.username }}
+                            <div class="text-[10px] text-slate-400 font-normal">{{ emp.email }}</div>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-medium
+                                {% if emp.role == 'ADMIN' %}bg-amber-100 text-amber-800
+                                {% elif emp.role == 'HR' %}bg-purple-100 text-purple-800
+                                {% elif emp.role == 'MANAGER' %}bg-blue-100 text-blue-800
+                                {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                                {{ emp.get_role_display }}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-600">{{ emp.department.name|default:"Unassigned" }}</td>
+                        <td class="py-2.5 px-3 text-slate-600">{{ emp.designation|default:"-" }}</td>
+                        <td class="py-2.5 px-3 text-slate-600">{{ emp.manager_name }}</td>
+                        <td class="py-2.5 px-3 text-right space-x-1">
+                            <a href="{% url 'employee_detail' emp.id %}" class="px-2 py-1 text-slate-600 hover:text-slate-900 border rounded">View</a>
+                            {% if not emp.is_admin_user %}
+                            <a href="{% url 'employee_edit' emp.id %}" class="px-2 py-1 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 rounded">Edit Details</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ========================================================== -->
+    <!-- ROLE VIEW: MANAGER -->
+    <!-- ========================================================== -->
+    {% if user.is_manager_user %}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Direct Reports</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.team_size }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-users"></i>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending Team Leaves</p>
+                <p class="text-2xl font-bold text-amber-600 mt-1">{{ stats.team_pending_leaves }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-clock"></i>
+            </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Team Tasks</p>
+                <p class="text-2xl font-bold text-emerald-600 mt-1">{{ stats.team_active_tasks }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-bars-progress"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manager Team Overview -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Direct Reports -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-sm">My Direct Team Members</h3>
+                    <p class="text-[11px] text-slate-400">Restricted view: You only manage employees assigned to your team.</p>
+                </div>
+                <a href="{% url 'employee_list' %}" class="text-xs text-blue-600 font-semibold hover:underline">View Roster &rarr;</a>
+            </div>
+            <div class="divide-y divide-slate-100">
+                {% for member in team_members %}
+                <div class="py-3 flex items-center justify-between text-xs">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
+                            {{ member.first_name|first|default:member.username|first|upper }}
+                        </div>
+                        <div>
+                            <a href="{% url 'employee_detail' member.id %}" class="font-semibold text-slate-800 hover:text-blue-600">{{ member.get_full_name|default:member.username }}</a>
+                            <div class="text-[11px] text-slate-400">{{ member.designation|default:"Team Member" }}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <a href="{% url 'employee_detail' member.id %}" class="px-2.5 py-1 text-slate-600 border rounded hover:bg-slate-50">Details</a>
+                        <a href="{% url 'employee_edit' member.id %}" class="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded hover:bg-blue-100">Manage</a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-6 text-center text-xs text-slate-400">
+                    <i class="fa-solid fa-user-slash text-slate-300 text-2xl mb-1 block"></i>
+                    No direct reports assigned to your team yet.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Team Leave Requests Pending Approval -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 text-sm">Team Leave Approvals</h3>
+                <a href="{% url 'leave_list' %}" class="text-xs text-blue-600 font-semibold hover:underline">All Leaves &rarr;</a>
+            </div>
+            <div class="divide-y divide-slate-100">
+                {% for leave in team_pending_leaves_list %}
+                <div class="py-3 flex items-center justify-between text-xs">
+                    <div>
+                        <span class="font-semibold text-slate-800">{{ leave.employee.get_full_name|default:leave.employee.username }}</span>
+                        <div class="text-[11px] text-slate-400">{{ leave.get_leave_type_display }} ({{ leave.start_date }} - {{ leave.end_date }})</div>
+                    </div>
+                    <a href="{% url 'leave_action' leave.id %}" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-semibold transition">
+                        Review & Approve
+                    </a>
+                </div>
+                {% empty %}
+                <div class="py-6 text-center text-xs text-slate-400">
+                    <i class="fa-solid fa-check-circle text-emerald-400 text-xl mb-1 block"></i>
+                    No pending leaves from your team!
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ========================================================== -->
+    <!-- ROLE VIEW: EMPLOYEE -->
+    <!-- ========================================================== -->
+    {% if user.is_employee_user %}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Profile Card (Personal View & Manage) -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div class="text-center pb-4 border-b border-slate-100">
+                <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xl flex items-center justify-center mx-auto mb-2 border-2 border-emerald-300">
+                    {{ user.first_name|first|default:user.username|first|upper }}
+                </div>
+                <h2 class="text-base font-bold text-slate-900">{{ user.get_full_name|default:user.username }}</h2>
+                <p class="text-xs text-slate-500">{{ user.designation|default:"Employee" }}</p>
+                <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">
+                    {{ user.department.name|default:"Unassigned Department" }}
+                </span>
+            </div>
+
+            <!-- Details List -->
+            <div class="py-4 space-y-2.5 text-xs">
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Reporting Manager:</span>
+                    <span class="font-semibold text-slate-700">{{ user.manager_name }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Email:</span>
+                    <span class="font-semibold text-slate-700">{{ user.email|default:"Not provided" }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Phone:</span>
+                    <span class="font-semibold text-slate-700">{{ user.phone|default:"Not provided" }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Salary (Read-only):</span>
+                    <span class="font-semibold text-slate-700">{% if user.salary %}${{ user.salary|floatformat:2 }}{% else %}Confidential{% endif %}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Emergency Contact:</span>
+                    <span class="font-semibold text-slate-700">{{ user.emergency_contact|default:"None set" }}</span>
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <a href="{% url 'employee_edit' user.id %}" class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs rounded-xl border border-emerald-200 transition">
+                    <i class="fa-solid fa-pen-to-square"></i> Update My Personal Details
+                </a>
+            </div>
+        </div>
+
+        <!-- My Tasks & Leave Overview -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Leave Tracker -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm">My Leave Requests</h3>
+                        <p class="text-[11px] text-slate-400">Track status of your vacation and sick leaves</p>
+                    </div>
+                    <a href="{% url 'leave_create' %}" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Apply Leave
+                    </a>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    {% for leave in my_leaves %}
+                    <div class="py-3 flex items-center justify-between text-xs">
+                        <div>
+                            <div class="font-semibold text-slate-800">{{ leave.get_leave_type_display }}</div>
+                            <div class="text-[11px] text-slate-400">{{ leave.start_date }} to {{ leave.end_date }} &bull; Reason: {{ leave.reason|truncatechars:40 }}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold
+                            {% if leave.status == 'APPROVED' %}bg-emerald-100 text-emerald-800
+                            {% elif leave.status == 'REJECTED' %}bg-rose-100 text-rose-800
+                            {% else %}bg-amber-100 text-amber-800{% endif %}">
+                            {{ leave.get_status_display }}
+                        </span>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-slate-400 py-4 text-center">You haven't submitted any leave requests yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- My Tasks -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm">My Assigned Tasks</h3>
+                        <p class="text-[11px] text-slate-400">Tasks assigned to you by your manager or administrator</p>
+                    </div>
+                    <a href="{% url 'task_list' %}" class="text-xs text-brand-600 font-semibold hover:underline">View All Tasks &rarr;</a>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    {% for task in my_tasks %}
+                    <div class="py-3 flex items-center justify-between text-xs">
+                        <div>
+                            <div class="font-semibold text-slate-800">{{ task.title }}</div>
+                            <div class="text-[11px] text-slate-400">Assigned by: {{ task.assigned_by.get_full_name|default:task.assigned_by.username }} &bull; Due: {{ task.due_date|default:"No due date" }}</div>
+                        </div>
+                        <form method="POST" action="{% url 'task_status_update' task.id %}" class="flex items-center gap-1.5">
+                            {% csrf_token %}
+                            <select name="status" onchange="this.form.submit()" class="text-[11px] py-1 px-2 border rounded-lg bg-slate-50 font-semibold
+                                {% if task.status == 'COMPLETED' %}text-emerald-700 border-emerald-300
+                                {% elif task.status == 'IN_PROGRESS' %}text-blue-700 border-blue-300
+                                {% else %}text-amber-700 border-amber-300{% endif %}">
+                                <option value="TODO" {% if task.status == 'TODO' %}selected{% endif %}>To Do</option>
+                                <option value="IN_PROGRESS" {% if task.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                                <option value="COMPLETED" {% if task.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                            </select>
+                        </form>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-slate-400 py-4 text-center">No tasks assigned to you currently.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

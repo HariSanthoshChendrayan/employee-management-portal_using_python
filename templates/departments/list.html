@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Departments{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Department Structure</h1>
+            <p class="text-xs text-slate-500 mt-1">Admin configuration of business divisions and employee counts.</p>
+        </div>
+
+        {% if user.is_admin_user %}
+        <a href="{% url 'department_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+            <i class="fa-solid fa-plus"></i> Add New Department
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Department Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for dept in departments %}
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="font-mono text-xs font-bold px-2.5 py-1 bg-brand-50 text-brand-700 rounded-lg border border-brand-200">
+                        {{ dept.code }}
+                    </span>
+                    <span class="text-xs font-semibold text-slate-500">
+                        <i class="fa-solid fa-users text-slate-400 mr-1"></i> {{ dept.emp_count }} Staff
+                    </span>
+                </div>
+                <h3 class="font-bold text-slate-900 text-base">{{ dept.name }}</h3>
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                    {{ dept.description|default:"No description recorded for this department." }}
+                </p>
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-400 text-[11px]">Created {{ dept.created_at|date:"M d, Y" }}</span>
+                <a href="{% url 'employee_list' %}?department={{ dept.id }}" class="text-brand-600 font-semibold hover:underline">
+                    View Members &rarr;
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full py-12 text-center text-xs text-slate-400 bg-white rounded-2xl border">
+            <i class="fa-solid fa-sitemap text-slate-300 text-3xl mb-2 block"></i>
+            No departments created yet.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

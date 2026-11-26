@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ target.get_full_name|default:target.username }} - Profile{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Back button -->
+    <div>
+        <a href="{% if user.is_employee_user and not user.is_manager_user and not user.is_admin_user %}{% url 'dashboard' %}{% else %}{% url 'employee_list' %}{% endif %}" class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition">
+            <i class="fa-solid fa-arrow-left"></i> Back to {% if user.is_employee_user and not user.is_manager_user and not user.is_admin_user %}Dashboard{% else %}Employee List{% endif %}
+        </a>
+    </div>
+
+    <!-- Header Card -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
+        <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+            <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-500 text-white font-extrabold text-2xl flex items-center justify-center shadow-lg shadow-brand-500/20">
+                {{ target.first_name|first|default:target.username|first|upper }}
+            </div>
+            <div>
+                <div class="flex items-center gap-2 justify-center sm:justify-start">
+                    <h1 class="text-2xl font-bold text-slate-900">{{ target.get_full_name|default:target.username }}</h1>
+                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full
+                        {% if target.role == 'ADMIN' %}bg-amber-100 text-amber-800 border border-amber-200
+                        {% elif target.role == 'HR' %}bg-purple-100 text-purple-800 border border-purple-200
+                        {% elif target.role == 'MANAGER' %}bg-blue-100 text-blue-800 border border-blue-200
+                        {% else %}bg-emerald-100 text-emerald-800 border border-emerald-200{% endif %}">
+                        {{ target.get_role_display }}
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                    {{ target.designation|default:"Designation not set" }} &bull; {{ target.department.name|default:"Unassigned Department" }}
+                </p>
+                <div class="flex flex-wrap gap-3 mt-2 text-xs text-slate-600 justify-center sm:justify-start">
+                    <span><i class="fa-regular fa-envelope mr-1 text-slate-400"></i> {{ target.email|default:"No email" }}</span>
+                    <span><i class="fa-solid fa-phone mr-1 text-slate-400"></i> {{ target.phone|default:"No phone" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2">
+            {% if can_edit %}
+            <a href="{% url 'employee_edit' target.id %}" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-sm transition inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-pen-to-square"></i> Edit Details
+            </a>
+            {% endif %}
+            {% if user.is_admin_user and target.id != user.id %}
+            <a href="{% url 'employee_delete' target.id %}" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition" title="Delete employee">
+                <i class="fa-solid fa-trash"></i>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Details Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Organizational Information -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-building text-slate-400"></i> Organizational Details
+            </h2>
+            <div class="divide-y divide-slate-100 text-xs">
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Employee ID:</span>
+                    <span class="font-mono font-semibold text-slate-800">EMP-{{ target.id|stringformat:"04d" }}</span>
+                </div>
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Department:</span>
+                    <span class="font-semibold text-slate-800">{{ target.department.name|default:"Unassigned" }}</span>
+                </div>
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Designation:</span>
+                    <span class="font-semibold text-slate-800">{{ target.designation|default:"-" }}</span>
+                </div>
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Reporting Manager:</span>
+                    <span class="font-semibold text-slate-800">{{ target.manager_name }}</span>
+                </div>
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Date of Joining:</span>
+                    <span class="font-semibold text-slate-800">{{ target.joining_date|default:"Not specified" }}</span>
+                </div>
+                {% if user.is_admin_user or user.is_hr_user or target.id == user.id %}
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Base Salary:</span>
+                    <span class="font-semibold text-slate-800">
+                        {% if target.salary %}${{ target.salary|floatformat:2 }}{% else %}Not specified{% endif %}
+                    </span>
+                </div>
+                {% endif %}
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Account Status:</span>
+                    <span class="font-semibold {% if target.is_active %}text-emerald-600{% else %}text-rose-600{% endif %}">
+                        {% if target.is_active %}Active{% else %}Inactive{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Personal & Contact Information -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-address-card text-slate-400"></i> Personal & Contact Info
+            </h2>
+            <div class="divide-y divide-slate-100 text-xs">
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Phone Number:</span>
+                    <span class="font-semibold text-slate-800">{{ target.phone|default:"Not specified" }}</span>
+                </div>
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Address:</span>
+                    <span class="font-semibold text-slate-800 text-right">{{ target.address|default:"Not specified" }}</span>
+                </div>
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Emergency Contact:</span>
+                    <span class="font-semibold text-slate-800">{{ target.emergency_contact|default:"Not specified" }}</span>
+                </div>
+                <div class="py-2.5 flex justify-between">
+                    <span class="text-slate-500">Emergency Phone:</span>
+                    <span class="font-semibold text-slate-800">{{ target.emergency_phone|default:"Not specified" }}</span>
+                </div>
+                <div class="py-2.5">
+                    <span class="text-slate-500 block mb-1">Bio / Notes:</span>
+                    <p class="text-slate-700 bg-slate-50 p-2.5 rounded-lg italic text-[11px] leading-relaxed">
+                        {{ target.bio|default:"No bio added yet." }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaves & Tasks of this Employee -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Leave History -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">Leave History</h3>
+            <div class="divide-y divide-slate-100 text-xs">
+                {% for leave in leaves %}
+                <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                        <div class="font-semibold text-slate-800">{{ leave.get_leave_type_display }}</div>
+                        <div class="text-[11px] text-slate-400">{{ leave.start_date }} to {{ leave.end_date }}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold
+                        {% if leave.status == 'APPROVED' %}bg-emerald-100 text-emerald-800
+                        {% elif leave.status == 'REJECTED' %}bg-rose-100 text-rose-800
+                        {% else %}bg-amber-100 text-amber-800{% endif %}">
+                        {{ leave.get_status_display }}
+                    </span>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-400 py-3 text-center">No leave requests logged.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Assigned Tasks -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">Assigned Tasks</h3>
+            <div class="divide-y divide-slate-100 text-xs">
+                {% for task in tasks %}
+                <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                        <div class="font-semibold text-slate-800">{{ task.title }}</div>
+                        <div class="text-[11px] text-slate-400">Due: {{ task.due_date|default:"None" }}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold
+                        {% if task.status == 'COMPLETED' %}bg-emerald-100 text-emerald-800
+                        {% elif task.status == 'IN_PROGRESS' %}bg-blue-100 text-blue-800
+                        {% else %}bg-amber-100 text-amber-800{% endif %}">
+                        {{ task.get_status_display }}
+                    </span>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-400 py-3 text-center">No assigned tasks.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Employees Directory{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header & Action -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+                {% if user.is_manager_user and not user.is_admin_user %}
+                    My Team Directory
+                {% else %}
+                    Company Employees Directory
+                {% endif %}
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                {% if user.is_manager_user and not user.is_admin_user %}
+                    Showing direct reports under your management.
+                {% else %}
+                    Full organizational roster with role classifications.
+                {% endif %}
+            </p>
+        </div>
+
+        {% if user.is_admin_user or user.is_hr_user %}
+        <a href="{% url 'employee_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+            <i class="fa-solid fa-plus"></i> Add New Employee
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="sm:col-span-2">
+                <input type="text" name="q" value="{{ search_query }}" placeholder="Search by name, email, designation..." class="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div>
+                <select name="department" class="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if dept_filter == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <select name="role" class="w-full px-3 py-2 border rounded-xl text-xs focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <option value="">All Roles</option>
+                    {% for r_val, r_label in roles %}
+                    <option value="{{ r_val }}" {% if role_filter == r_val %}selected{% endif %}>{{ r_label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition">
+                    Filter
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Employees Table -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-semibold border-b border-slate-200">
+                    <tr>
+                        <th class="py-3 px-4">Employee</th>
+                        <th class="py-3 px-4">Role</th>
+                        <th class="py-3 px-4">Department</th>
+                        <th class="py-3 px-4">Designation</th>
+                        <th class="py-3 px-4">Manager</th>
+                        <th class="py-3 px-4">Contact</th>
+                        <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for emp in employees %}
+                    <tr class="hover:bg-slate-50/70 transition">
+                        <td class="py-3 px-4 font-semibold text-slate-800">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs border">
+                                    {{ emp.first_name|first|default:emp.username|first|upper }}
+                                </div>
+                                <div>
+                                    <a href="{% url 'employee_detail' emp.id %}" class="hover:text-brand-600 font-semibold">{{ emp.get_full_name|default:emp.username }}</a>
+                                    <div class="text-[10px] text-slate-400 font-normal">{{ emp.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold
+                                {% if emp.role == 'ADMIN' %}bg-amber-100 text-amber-800
+                                {% elif emp.role == 'HR' %}bg-purple-100 text-purple-800
+                                {% elif emp.role == 'MANAGER' %}bg-blue-100 text-blue-800
+                                {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                                {{ emp.get_role_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-slate-600">{{ emp.department.name|default:"Unassigned" }}</td>
+                        <td class="py-3 px-4 text-slate-600">{{ emp.designation|default:"-" }}</td>
+                        <td class="py-3 px-4 text-slate-600">{{ emp.manager_name }}</td>
+                        <td class="py-3 px-4 text-slate-600">{{ emp.phone|default:"-" }}</td>
+                        <td class="py-3 px-4 text-right space-x-1.5">
+                            <a href="{% url 'employee_detail' emp.id %}" class="px-2.5 py-1 text-slate-700 hover:text-slate-900 border rounded-lg hover:bg-slate-50 transition" title="View details">
+                                View
+                            </a>
+                            {% if user.is_admin_user or user.is_hr_user and not emp.is_admin_user or user.is_manager_user and emp.manager_id == user.id %}
+                            <a href="{% url 'employee_edit' emp.id %}" class="px-2.5 py-1 bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200 rounded-lg transition" title="Edit details">
+                                Edit
+                            </a>
+                            {% endif %}
+                            {% if user.is_admin_user and emp.id != user.id %}
+                            <a href="{% url 'employee_delete' emp.id %}" class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded-lg transition" title="Delete employee">
+                                Delete
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-xs text-slate-400">
+                            No employees match your criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

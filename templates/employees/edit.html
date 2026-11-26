@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit {{ target.get_full_name|default:target.username }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
+                {% if is_self %}
+                    Update My Personal Details
+                {% else %}
+                    Edit Employee Record: {{ target.get_full_name|default:target.username }}
+                {% endif %}
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+                {% if user.is_admin_user %}
+                    Admin Level: You can update role, department, salary, manager, and personal attributes.
+                {% elif user.is_hr_user %}
+                    HR Level: You can manage professional details, compensation, and contact information.
+                {% elif user.is_manager_user %}
+                    Manager Level: You are editing your team member's operational record.
+                {% else %}
+                    Employee Self-Service: You are updating your personal contact & emergency info.
+                {% endif %}
+            </p>
+        </div>
+        <a href="{% url 'employee_detail' target.id %}" class="text-xs text-slate-500 hover:text-slate-800 transition">
+            Cancel
+        </a>
+    </div>
+
+    <!-- Edit Form Card -->
+    <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-sm">
+        <form method="POST" class="space-y-4">
+            {% csrf_token %}
+
+            {% for field in form %}
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">
+                    {{ field.label }}
+                    {% if field.field.required %}<span class="text-rose-500">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.help_text %}
+                <p class="text-[11px] text-slate-400 mt-1">{{ field.help_text }}</p>
+                {% endif %}
+                {% if field.errors %}
+                <p class="text-rose-600 text-xs mt-1">{{ field.errors.0 }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+                <a href="{% url 'employee_detail' target.id %}" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                    Cancel
+                </a>
+                <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
